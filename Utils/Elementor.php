@@ -515,20 +515,18 @@ class Elementor extends Utils {
 	}
 
 	/**
-	 * Determines whether the current editor is editing a single product or a single product template.
+	 * Determines whether the current editor is editing a single post or a matching Elementor template.
 	 *
-	 * Retrieves the post ID from the current Elementor document when available.
-	 * Otherwise, falls back to the current WordPress post ID.
+	 * If no post ID is provided, the ID is retrieved from the current Elementor document.
+	 * Falls back to the current queried post ID when no Elementor document is available.
 	 *
-	 * Supports the following post types:
-	 * - `product`: WooCommerce single product.
-	 * - `elementor_library`: Elementor templates with `product` or `single-product` template type.
+	 * @param string $post_type      The expected post type.
+	 * @param array  $template_types Allowed Elementor template types.
+	 * @param int|null $post_id      Optional post ID. Defaults to the current document or queried post.
 	 *
-	 * @param int|null $post_id Optional. The post ID to check. Defaults to the current Elementor document ID or the current WordPress post ID.
-	 *
-	 * @return bool True if the post is a product or a single product template; otherwise, false.
+	 * @return bool True if the current editor matches the specified post type or template types; otherwise false.
 	 */
-	public static function is_single_product_editor( $post_id = null ) {
+	private static function is_single_editor( string $post_type, array $template_types, $post_id = null ) {
 		if( !$post_id ) {
 			$document = null;
 			if( class_exists( '\Elementor\Plugin' ) && !empty( \Elementor\Plugin::$instance->documents ) ) {
@@ -545,7 +543,7 @@ class Elementor extends Utils {
 		}
 
 		$post_type = get_post_type( $post_id );
-		if( 'product' === $post_type ) {
+		if( $post_type === $post_type ) {
 			return true;
 		}
 		if( 'elementor_library' !== $post_type ) {
@@ -553,6 +551,28 @@ class Elementor extends Utils {
 		}
 
 		$template_type = get_post_meta( $post_id, '_elementor_template_type', true );
-		return in_array( $template_type, ['product', 'single-product'], true );
+		return in_array( $template_type, $template_types, true );
+	}
+
+	/**
+	 * Determines whether the current editor is editing a single post or a single post template.
+	 *
+	 * @param int|null $post_id Optional post ID. Defaults to the current document or queried post.
+	 *
+	 * @return bool True if editing a single post or its Elementor template; otherwise false.
+	 */
+	public static function is_single_post_editor( $post_id = null ) {
+		return self::is_single_editor( 'post', ['post', 'single-post'], $post_id );
+	}
+
+	/**
+	 * Determines whether the current editor is editing a single product or a single product template.
+	 *
+	 * @param int|null $post_id Optional post ID. Defaults to the current document or queried post.
+	 *
+	 * @return bool True if editing a single product or its Elementor template; otherwise false.
+	 */
+	public static function is_single_product_editor( $post_id = null ) {
+		return self::is_single_editor( 'product', ['product', 'single-product'], $post_id );
 	}
 }
