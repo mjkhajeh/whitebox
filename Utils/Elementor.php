@@ -526,7 +526,7 @@ class Elementor extends Utils {
 	 *
 	 * @return bool True if the current editor matches the specified post type or template types; otherwise false.
 	 */
-	private static function is_single_editor( string $post_type, array $template_types, $post_id = null ) {
+	public static function is_single_editor( string $post_type, array $template_types, $post_id = null ) {
 		if( !$post_id ) {
 			$document = null;
 			if( class_exists( '\Elementor\Plugin' ) && !empty( \Elementor\Plugin::$instance->documents ) ) {
@@ -562,7 +562,7 @@ class Elementor extends Utils {
 	 * @return bool True if editing a single post or its Elementor template; otherwise false.
 	 */
 	public static function is_single_post_editor( $post_id = null ) {
-		return self::is_single_editor( 'post', ['post', 'single-post'], $post_id );
+		return self::is_single_editor( 'post', ['post', 'single-post', 'loop-item'], $post_id );
 	}
 
 	/**
@@ -573,6 +573,6 @@ class Elementor extends Utils {
 	 * @return bool True if editing a single product or its Elementor template; otherwise false.
 	 */
 	public static function is_single_product_editor( $post_id = null ) {
-		return self::is_single_editor( 'product', ['product', 'single-product'], $post_id );
+		return self::is_single_editor( 'product', ['product', 'single-product', 'loop-item'], $post_id );
 	}
 }
