@@ -513,4 +513,46 @@ class Elementor extends Utils {
 	public static function has_link( $link_attr ) {
 		return ( is_array( $link_attr ) && !empty( $link_attr['url'] ) ) || ( !is_array( $link_attr ) && !empty( $link_attr ) );
 	}
+
+	/**
+	 * Determines whether the current editor is editing a single product or a single product template.
+	 *
+	 * Retrieves the post ID from the current Elementor document when available.
+	 * Otherwise, falls back to the current WordPress post ID.
+	 *
+	 * Supports the following post types:
+	 * - `product`: WooCommerce single product.
+	 * - `elementor_library`: Elementor templates with `product` or `single-product` template type.
+	 *
+	 * @param int|null $post_id Optional. The post ID to check. Defaults to the current Elementor document ID or the current WordPress post ID.
+	 *
+	 * @return bool True if the post is a product or a single product template; otherwise, false.
+	 */
+	public static function is_single_product_editor( $post_id = null ) {
+		if( !$post_id ) {
+			$document = null;
+			if( class_exists( '\Elementor\Plugin' ) && !empty( \Elementor\Plugin::$instance->documents ) ) {
+				$document = \Elementor\Plugin::$instance->documents->get_current();
+			}
+			if( $document ) {
+				$post_id = $document->get_main_id();
+			} else {
+				$post_id = get_the_ID();
+			}
+		}
+		if( !$post_id ) {
+			return false;
+		}
+
+		$post_type = get_post_type( $post_id );
+		if( 'product' === $post_type ) {
+			return true;
+		}
+		if( 'elementor_library' !== $post_type ) {
+			return false;
+		}
+
+		$template_type = get_post_meta( $post_id, '_elementor_template_type', true );
+		return in_array( $template_type, ['product', 'single-product'], true );
+	}
 }
