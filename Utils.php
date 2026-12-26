@@ -585,50 +585,74 @@ class Utils {
 
 		if( isset( $attributes['classes'] ) ) {
 			if( !is_array( $attributes['classes'] ) ) {
-				$attributes['classes'] = explode( " ", $attributes['classes'] );
+				$attributes['classes'] = explode( " ", (string) $attributes['classes'] );
 			}
 			if( !isset( $attributes['class'] ) ) {
 				$attributes['class'] = [];
 			}
 			if( !is_array( $attributes['class'] ) ) {
-				$attributes['class'] = explode( " ", $attributes['class'] );
+				$attributes['class'] = explode( " ", (string) $attributes['class'] );
 			}
 			$attributes['class'] = array_merge( $attributes['class'], $attributes['classes'] );
 			unset( $attributes['classes'] );
 		}
-	
+
 		foreach( $attributes as $key => $value ) {
-			// Convert boolean values to "true" or "false"
+			if( !is_string( $key ) || !preg_match( '/\A[A-Za-z_:][A-Za-z0-9_.:-]*\z/', $key ) ) {
+				continue;
+			}
+
 			if( is_bool( $value ) ) {
-				$result .= esc_attr( $key ) . '="' . ( $value ? 'true' : 'false') . '" ';
-			} else {
-				if( $key == 'class' ) {
-					if( !is_array( $value ) ) {
-						$value = explode( " ", $value );
-					}
-					if( is_array( $value ) ) {
-						$value = array_unique( self::array_flatten( $value ) );
-						$value = implode( " ", array_filter( array_map( 'sanitize_html_class', $value ) ) );
-					}
-					if( !$value ) continue;
-				} else if( $key == 'style' ) {
-					if( is_array( $value ) ) {
-						$style = [];
-						foreach( $value as $property => $style_value ) {
-							$style[] = "{$property}:{$style_value}";
+				$result .= esc_attr( $key ) . '="' . ( $value ? 'true' : 'false' ) . '" ';
+				continue;
+			}
+
+			if( $key === 'class' ) {
+				if( !is_array( $value ) ) {
+					$value = explode( " ", (string) $value );
+				}
+				$value = array_unique( self::array_flatten( $value ) );
+				$value = implode( " ", array_filter( array_map(
+					fn( $class ) => is_scalar( $class ) && !is_bool( $class ) ? sanitize_html_class( (string) $class ) : '',
+					$value
+				) ) );
+				if( $value === '' ) continue;
+				$result .= 'class="' . esc_attr( $value ) . '" ';
+				continue;
+			}
+
+			if( $key === 'style' ) {
+				if( is_array( $value ) ) {
+					$style = [];
+					foreach( $value as $property => $style_value ) {
+						if( !is_string( $property ) || !preg_match( '/\A(?:--[A-Za-z0-9_-]+|[A-Za-z-]+)\z/', $property ) ) {
+							continue;
 						}
-						$value = implode( ";", $style );
+						if( !is_scalar( $style_value ) || is_bool( $style_value ) ) {
+							continue;
+						}
+						$style_value = trim( (string) preg_replace( '/[\x00-\x1F\x7F<>{};\\\\]/', '', (string) $style_value ) );
+						if( $style_value === '' ) continue;
+						$style[] = $property . ':' . $style_value;
 					}
+					$value = implode( ';', $style );
+					if( $value === '' ) continue;
 				}
-				if( !is_scalar( $value ) ) {
-					$value = wp_json_encode( $value );
-					$result .= "{$key}='{$value}'";
-				} else {
-					$result .= esc_attr( $key ) . '="' . esc_attr( $value ) . '" ';
-				}
+				if( !is_scalar( $value ) || is_bool( $value ) ) continue;
+				$value = preg_replace( '/[\x00-\x1F\x7F<>\\\\]/', '', (string) $value );
+				$result .= 'style="' . esc_attr( $value ) . '" ';
+				continue;
+			}
+
+			if( !is_scalar( $value ) ) {
+				$value = wp_json_encode( $value );
+				if( !is_string( $value ) ) continue;
+				$result .= esc_attr( $key ) . "='" . esc_attr( $value ) . "' ";
+			} else {
+				$result .= esc_attr( $key ) . '="' . esc_attr( $value ) . '" ';
 			}
 		}
-	
+
 		return trim( $result );
 	}
 
